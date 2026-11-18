@@ -466,7 +466,7 @@ export default function LobbyJoin({
                     Cancel
                   </Button>
                   <Button type="submit" variant="primary" team="teal">
-                    Unlock Host Room
+                    Unlock
                   </Button>
                 </div>
               </form>
