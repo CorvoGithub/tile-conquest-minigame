@@ -40,14 +40,14 @@ export default function HostLobby({
       }}
     >
       {/* Room Code & Network Join URL Card */}
-      <Card padding={24} style={{ flexShrink: 0 }}>
+      <Card padding={16} style={{ flexShrink: 0 }}>
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '24px'
+            gap: '16px'
           }}
         >
           <div>
@@ -62,11 +62,11 @@ export default function HostLobby({
               ROOM CODE
             </p>
             <div
+              className="room-code-text"
               style={{
                 fontSize: 'var(--text-host-question)',
                 fontWeight: 800,
                 color: 'var(--ink)',
-                letterSpacing: '8px',
                 lineHeight: 1.05
               }}
             >
@@ -83,9 +83,9 @@ export default function HostLobby({
                 marginBottom: '8px'
               }}
             >
-              OPEN ON EACH GROUP LAPTOP
+              OPEN ON EACH GROUP DEVICE
             </p>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
               <span
                 style={{
                   fontSize: 'var(--text-host-score)',
@@ -149,7 +149,7 @@ export default function HostLobby({
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {DURATION_OPTIONS.map((opt) => (
               <Button
                 key={opt.seconds}
@@ -172,7 +172,7 @@ export default function HostLobby({
           flex: 1,
           minHeight: 0,
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
           gap: '16px',
           alignContent: 'start'
         }}
@@ -180,8 +180,8 @@ export default function HostLobby({
         {TEAMS.map((team) => {
           const assignedGroup = (playersByTeam[team] || [])[0] || null;
           return (
-            <Card key={team} team={team} padding={24}>
-              <div style={{ marginBottom: '16px' }}>
+            <Card key={team} team={team} padding={16}>
+              <div style={{ marginBottom: '12px' }}>
                 <TeamBadge team={team} showIcon />
               </div>
 
@@ -193,17 +193,18 @@ export default function HostLobby({
                     color: 'var(--ink-soft)'
                   }}
                 >
-                  Waiting for group laptop...
+                  Waiting for group...
                 </p>
               ) : (
                 <div
                   style={{
                     backgroundColor: 'var(--bg)',
                     borderRadius: 'var(--radius-base)',
-                    padding: '16px',
+                    padding: '12px 16px',
                     fontSize: 'var(--text-answer-btn)',
                     fontWeight: 800,
-                    color: 'var(--ink)'
+                    color: 'var(--ink)',
+                    wordBreak: 'break-word'
                   }}
                 >
                   {assignedGroup.name}

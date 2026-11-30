@@ -46,6 +46,11 @@ export default function LobbyJoin({
     }
   };
 
+  const resetHostPin = () => {
+    setHostPin('');
+    setShowHostPin(false);
+  };
+
   const handlePinSubmit = (e) => {
     e.preventDefault();
     if (hostPin.trim() !== HOST_PIN) {
@@ -54,15 +59,10 @@ export default function LobbyJoin({
       return;
     }
 
-    setPinPinReset();
+    resetHostPin();
     if (onCreateHostRoom) {
       onCreateHostRoom();
     }
-  };
-
-  const setPinPinReset = () => {
-    setHostPin('');
-    setShowHostPin(false);
   };
 
   if (joinedPlayer) {
@@ -81,7 +81,7 @@ export default function LobbyJoin({
           gap: '16px'
         }}
       >
-        <Card padding={24} style={{ flexShrink: 0 }}>
+        <Card padding={16} style={{ flexShrink: 0 }}>
           <div
             style={{
               display: 'flex',
@@ -119,7 +119,7 @@ export default function LobbyJoin({
 
         <Card
           team={teamKey}
-          padding={32}
+          padding={24}
           style={{
             flex: 1,
             minHeight: 0,
@@ -143,7 +143,8 @@ export default function LobbyJoin({
                 fontSize: 'var(--text-host-question)',
                 fontWeight: 800,
                 color: 'var(--ink)',
-                lineHeight: 1.1
+                lineHeight: 1.1,
+                wordBreak: 'break-word'
               }}
             >
               {joinedPlayer.name}
@@ -156,7 +157,7 @@ export default function LobbyJoin({
                 color: 'var(--ink-soft)'
               }}
             >
-              Your group is {TEAM_LABELS[teamKey]}. Discuss answers together on your laptop and watch the main screen for the start signal.
+              Your group is {TEAM_LABELS[teamKey]}. Discuss answers together and watch the main screen for the start signal.
             </p>
           </div>
         </Card>
@@ -179,14 +180,14 @@ export default function LobbyJoin({
       }}
     >
       {/* Full-Width Top Title Banner */}
-      <Card padding={24} style={{ flexShrink: 0 }}>
+      <Card padding={16} style={{ flexShrink: 0 }}>
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '24px'
+            gap: '16px'
           }}
         >
           <div>
@@ -231,21 +232,12 @@ export default function LobbyJoin({
         </div>
       </Card>
 
-      {/* Full-Height 2-Column Main Area with Baseline-Aligned Bottom Buttons */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
-          alignItems: 'stretch',
-          gap: '16px'
-        }}
-      >
+      {/* Responsive 2-Column Main Area (stacks cleanly on mobile) */}
+      <div className="home-two-col internal-scroll">
         {/* Left Panel: Student Group Join */}
         <Card
           team="blue"
-          padding={32}
+          padding={24}
           style={{
             height: '100%',
             minHeight: 0,
@@ -304,10 +296,11 @@ export default function LobbyJoin({
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                 placeholder="KITE"
                 autoComplete="off"
+                className="room-code-text"
                 style={{
                   width: '100%',
-                  minHeight: '64px',
-                  padding: '16px',
+                  minHeight: 'clamp(48px, 6dvh, 64px)',
+                  padding: '12px 16px',
                   borderRadius: 'var(--radius-base)',
                   border: '2px solid var(--tile-empty)',
                   boxShadow: 'var(--shadow-flat)',
@@ -315,7 +308,6 @@ export default function LobbyJoin({
                   color: 'var(--ink)',
                   fontSize: 'var(--text-answer-btn)',
                   fontWeight: 800,
-                  letterSpacing: '8px',
                   textTransform: 'uppercase'
                 }}
               />
@@ -342,8 +334,8 @@ export default function LobbyJoin({
                 autoComplete="off"
                 style={{
                   width: '100%',
-                  minHeight: '64px',
-                  padding: '16px',
+                  minHeight: 'clamp(48px, 6dvh, 64px)',
+                  padding: '12px 16px',
                   borderRadius: 'var(--radius-base)',
                   border: '2px solid var(--tile-empty)',
                   boxShadow: 'var(--shadow-flat)',
@@ -367,7 +359,7 @@ export default function LobbyJoin({
         {onCreateHostRoom && (
           <Card
             team="teal"
-            padding={32}
+            padding={24}
             style={{
               height: '100%',
               minHeight: 0,
@@ -392,7 +384,7 @@ export default function LobbyJoin({
                   fontSize: 'var(--text-phone-question)',
                   fontWeight: 800,
                   color: 'var(--ink)',
-                  marginBottom: '16px'
+                  marginBottom: '8px'
                 }}
               >
                 {showHostPin ? 'Enter Host PIN' : 'Host a Classroom Room'}
@@ -441,18 +433,18 @@ export default function LobbyJoin({
                     placeholder="••••••"
                     autoFocus
                     autoComplete="off"
+                    className="room-code-text"
                     style={{
                       width: '100%',
-                      minHeight: '64px',
-                      padding: '16px',
+                      minHeight: 'clamp(48px, 6dvh, 64px)',
+                      padding: '12px 16px',
                       borderRadius: 'var(--radius-base)',
                       border: '2px solid var(--tile-empty)',
                       boxShadow: 'var(--shadow-flat)',
                       backgroundColor: 'var(--surface)',
                       color: 'var(--ink)',
                       fontSize: 'var(--text-answer-btn)',
-                      fontWeight: 800,
-                      letterSpacing: '8px'
+                      fontWeight: 800
                     }}
                   />
                 </div>
@@ -461,12 +453,12 @@ export default function LobbyJoin({
                   <Button
                     type="button"
                     variant="answer"
-                    onClick={setPinPinReset}
+                    onClick={resetHostPin}
                   >
                     Cancel
                   </Button>
                   <Button type="submit" variant="primary" team="teal">
-                    Unlock
+                    Unlock Host Room
                   </Button>
                 </div>
               </form>

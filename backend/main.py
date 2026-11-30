@@ -27,7 +27,6 @@ manager = RoomManager()
 def get_local_network_ips() -> List[str]:
     candidates = set()
 
-    # Primary outbound interface check (works offline on local router/hotspot)
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("10.255.255.255", 1))
@@ -37,7 +36,6 @@ def get_local_network_ips() -> List[str]:
     except Exception:
         pass
 
-    # Hostname interface enumeration (catches Windows Mobile Hotspot 192.168.137.1)
     try:
         _, _, ip_list = socket.gethostbyname_ex(socket.gethostname())
         for ip in ip_list:
@@ -122,7 +120,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 )
                 await websocket.send_json(room.build_lobby_payload())
 
-            # 2. GROUP LAPTOP JOINS (OR RECONNECTS TO) A ROOM
+            # 2. GROUP JOINS (OR RECONNECTS TO) A ROOM
             elif msg_type == "join_room":
                 code = str(data.get("code", "")).strip().upper()
                 raw_name = str(data.get("name", "")).strip()
@@ -166,6 +164,10 @@ async def websocket_endpoint(websocket: WebSocket):
                     existing.connected = True
                     room.group_sockets[group_id] = websocket
 
+                    reconnect_targets = (
+                        room.get_valid_targets(existing) if existing.pending_pick else []
+                    )
+
                     await websocket.send_json(
                         {
                             "type": "joined",
@@ -175,6 +177,12 @@ async def websocket_endpoint(websocket: WebSocket):
                             "name": existing.name,
                             "phase": room.phase,
                             "correct_count": existing.correct_count,
+                            "streak": existing.streak,
+                            "pending_pick": existing.pending_pick,
+                            "pick_mode": existing.pending_pick_mode,
+                            "powerup_type": existing.pending_powerup,
+                            "picks_left": existing.pending_powerup_picks_left,
+                            "valid_targets": reconnect_targets,
                         }
                     )
 
@@ -183,9 +191,10 @@ async def websocket_endpoint(websocket: WebSocket):
                     elif room.phase == "PLAYING":
                         await websocket.send_json(room.build_grid_payload())
                         await websocket.send_json({"type": "timer", "seconds_left": room.seconds_left})
-                        q_payload = existing.get_client_question_payload()
-                        if q_payload:
-                            await websocket.send_json(q_payload)
+                        if not existing.pending_pick:
+                            q_payload = existing.get_client_question_payload()
+                            if q_payload:
+                                await websocket.send_json(q_payload)
                     elif room.phase == "GAME_OVER":
                         await websocket.send_json(room.build_game_over_payload())
                     continue
@@ -225,14 +234,20 @@ async def websocket_endpoint(websocket: WebSocket):
                         "name": new_group.name,
                         "phase": room.phase,
                         "correct_count": 0,
+                        "streak": 0,
+                        "pending_pick": False,
+                        "pick_mode": "claim",
+                        "powerup_type": None,
+                        "picks_left": 0,
+                        "valid_targets": [],
                     }
                 )
                 await room.broadcast_all(room.build_lobby_payload())
 
             # 3. GROUP EXITS ROOM VOLUNTARILY
             elif msg_type == "leave_room" and room is not None and role == "player" and group_id:
-                room.group_sockets.pop(group_id, None)
                 room.groups.pop(group_id, None)
+                room.group_sockets.pop(group_id, None)
                 await websocket.send_json({"type": "left_room"})
                 if room.phase == "LOBBY":
                     await room.broadcast_all(room.build_lobby_payload())
@@ -264,12 +279,14 @@ async def websocket_endpoint(websocket: WebSocket):
                 duration = data.get("duration", room.duration)
                 room.start_game(duration=duration)
 
+                grid_data = room.build_grid_payload()
                 await room.broadcast_all(
                     {
                         "type": "game_started",
                         "duration": room.duration,
-                        "tiles": room.tiles,
-                        "scores": room.get_scores(),
+                        "tiles": grid_data["tiles"],
+                        "shielded_tiles": grid_data["shielded_tiles"],
+                        "scores": grid_data["scores"],
                         "groups": room.get_groups_list(),
                         "recent_claims": room.recent_claims,
                     }
@@ -288,7 +305,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     continue
 
                 group = room.groups.get(group_id)
-                if group is None:
+                if group is None or group.pending_pick:
                     continue
 
                 now = time.monotonic()
@@ -310,38 +327,86 @@ async def websocket_endpoint(websocket: WebSocket):
 
                 if is_correct:
                     group.correct_count += 1
-                    group.next_submit_allowed_at = now + 0.75
-                    room.claim_tile(group.team, group.name)
+                    group.streak += 1
+                    group.next_submit_allowed_at = now + 0.7
 
-                    await websocket.send_json(
-                        {
-                            "type": "answer_result",
-                            "correct": True,
-                            "correct_count": group.correct_count,
-                        }
-                    )
-                    await room.broadcast_all(room.build_grid_payload())
+                    pick_mode = room.resolve_pick_mode(group.team, group.streak)
+                    if pick_mode is not None:
+                        group.pending_pick = True
+                        group.pending_pick_mode = pick_mode
+                        group.pending_powerup = None
+                        group.pending_powerup_picks_left = 0
+                        valid_targets = room.get_valid_targets(group)
+
+                        await websocket.send_json(
+                            {
+                                "type": "answer_result",
+                                "correct": True,
+                                "correct_count": group.correct_count,
+                                "streak": group.streak,
+                                "pending_pick": True,
+                                "pick_mode": pick_mode,
+                                "valid_targets": valid_targets,
+                                "tiles": room.tiles,
+                                "shielded_tiles": list(room.shielded),
+                            }
+                        )
+                    else:
+                        await websocket.send_json(
+                            {
+                                "type": "answer_result",
+                                "correct": True,
+                                "correct_count": group.correct_count,
+                                "streak": group.streak,
+                                "pending_pick": False,
+                            }
+                        )
+                        group.advance_question()
+                        next_q = group.get_client_question_payload()
+                        if next_q:
+                            await websocket.send_json(next_q)
                 else:
-                    group.next_submit_allowed_at = now + 1.9
+                    group.streak = 0
+                    group.next_submit_allowed_at = now + 1.8
                     await websocket.send_json(
                         {
                             "type": "answer_result",
                             "correct": False,
                             "correct_count": group.correct_count,
+                            "streak": 0,
+                            "pending_pick": False,
                         }
                     )
+                    group.advance_question()
+                    next_q = group.get_client_question_payload()
+                    if next_q:
+                        await websocket.send_json(next_q)
 
-                group.advance_question()
-                next_q = group.get_client_question_payload()
-                if next_q:
-                    await websocket.send_json(next_q)
+            # 7. GROUP PICKS A TILE ON THE 6x6 BOARD (NO TIME LIMIT)
+            elif msg_type == "pick_tile" and room is not None and role == "player" and group_id:
+                if room.phase != "PLAYING":
+                    continue
 
-            # 7. HOST ENDS GAME EARLY
+                group = room.groups.get(group_id)
+                if group is None or not group.pending_pick:
+                    continue
+
+                raw_idx = data.get("tile_index")
+                chosen_idx: Optional[int] = None
+                if raw_idx is not None:
+                    try:
+                        chosen_idx = int(raw_idx)
+                    except (TypeError, ValueError):
+                        chosen_idx = None
+
+                await room.complete_group_pick(group_id, chosen_idx)
+
+            # 8. HOST ENDS GAME EARLY
             elif msg_type == "end_game" and room is not None and role == "host":
                 if room.phase == "PLAYING":
                     await room.finish_game()
 
-            # 8. HOST RESETS ROOM BACK TO LOBBY
+            # 9. HOST RESETS ROOM BACK TO LOBBY
             elif msg_type == "reset_room" and room is not None and role == "host":
                 room.reset_to_lobby()
                 await room.broadcast_all(room.build_lobby_payload())
@@ -358,7 +423,6 @@ async def websocket_endpoint(websocket: WebSocket):
                     await room.broadcast_all(room.build_lobby_payload())
 
 
-# Optional One-Command Production Static Hosting (serves frontend/dist when built)
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if FRONTEND_DIST.is_dir():
     assets_dir = FRONTEND_DIST / "assets"
@@ -375,4 +439,7 @@ if FRONTEND_DIST.is_dir():
         candidate = (FRONTEND_DIST / full_path).resolve()
         if full_path and candidate.is_file() and FRONTEND_DIST in candidate.parents:
             return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        return FileResponse(
+            FRONTEND_DIST / "index.html",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+        )

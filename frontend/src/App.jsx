@@ -20,7 +20,7 @@ const CORNER_BTN_STYLE = {
 function GameRouter() {
   const navigate = useNavigate();
   const [isMuted, setIsMuted] = useState(false);
-  const [notification, setNotification] = useState(null); // { id, message }
+  const [notification, setNotification] = useState(null);
   const [ipIndex, setIpIndex] = useState(0);
   const [confirmExit, setConfirmExit] = useState(false);
   const [confirmDisband, setConfirmDisband] = useState(false);
@@ -36,12 +36,17 @@ function GameRouter() {
     groups,
     playersByTeam,
     tiles,
+    shieldedTiles,
     scores,
     recentClaims,
+    lastEvent,
     joinedPlayer,
     correctCount,
+    streak,
     currentQuestion,
     answerFeedback,
+    pickState,
+    dismissPickReveal,
     isReconnecting,
     playerStats,
     errorMessage,
@@ -52,6 +57,7 @@ function GameRouter() {
     disbandRoom,
     startGame,
     submitAnswer,
+    pickTile,
     endGame,
     resetRoom
   } = useGameSocket();
@@ -140,7 +146,6 @@ function GameRouter() {
     disbandRoom();
   };
 
-  // Compute real network IP URL when host opens via localhost
   const currentHostname = window.location.hostname;
   const isLocalhost = currentHostname === 'localhost' || currentHostname === '127.0.0.1';
   const portSegment = window.location.port ? `:${window.location.port}` : '';
@@ -295,10 +300,12 @@ function GameRouter() {
                 <HostGame
                   roomCode={roomCode}
                   tiles={tiles}
+                  shieldedTiles={shieldedTiles}
                   scores={scores}
                   groups={groups}
                   secondsLeft={secondsLeft}
                   recentClaims={recentClaims}
+                  lastEvent={lastEvent}
                   onEndGame={endGame}
                 />
               ) : (
@@ -323,10 +330,17 @@ function GameRouter() {
                   playerName={joinedPlayer.name}
                   tileCount={scores[joinedPlayer.team] ?? 0}
                   correctCount={correctCount}
+                  streak={streak}
+                  tiles={tiles}
+                  shieldedTiles={shieldedTiles}
                   question={currentQuestion}
                   answerFeedback={answerFeedback}
+                  pickState={pickState}
                   isReconnecting={isReconnecting}
+                  isMuted={isMuted}
                   onSubmitAnswer={submitAnswer}
+                  onPickTile={pickTile}
+                  onDismissReveal={dismissPickReveal}
                 />
               ) : phase === 'GAME_OVER' ? (
                 <EndScreen

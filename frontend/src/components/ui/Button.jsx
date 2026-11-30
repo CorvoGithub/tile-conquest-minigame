@@ -46,8 +46,8 @@ export default function Button({
 
   const baseStyle = {
     width: fullWidth ? '100%' : 'auto',
-    minHeight: '64px',
-    padding: '16px 24px',
+    minHeight: 'clamp(48px, 6dvh, 64px)',
+    padding: 'clamp(10px, 1.4dvh, 16px) clamp(14px, 2vw, 24px)',
     borderRadius: 'var(--radius-base)',
     boxShadow: 'var(--shadow-flat)',
     border: `2px solid ${borderColor}`,
@@ -60,7 +60,7 @@ export default function Button({
     display: 'flex',
     alignItems: 'center',
     justifyContent: isAnswer ? 'space-between' : 'center',
-    gap: '16px',
+    gap: '12px',
     cursor: disabled ? 'not-allowed' : 'pointer',
     opacity: disabled && !feedback ? 0.6 : 1,
     textAlign: 'left',
@@ -86,15 +86,15 @@ export default function Button({
       transition={{ duration: 0.08 }}
       style={baseStyle}
     >
-      <span style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1 }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
         {letter && (
           <span
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minWidth: '40px',
-              height: '40px',
+              minWidth: 'clamp(32px, 4.5vw, 40px)',
+              height: 'clamp(32px, 4.5vw, 40px)',
               borderRadius: 'var(--radius-base)',
               backgroundColor: 'var(--bg)',
               color: 'var(--ink)',
@@ -121,7 +121,7 @@ export default function Button({
             flexShrink: 0
           }}
         >
-          <Check size={24} strokeWidth={3} />
+          <Check size={20} strokeWidth={3} />
           <span>Correct!</span>
         </span>
       )}
@@ -138,7 +138,7 @@ export default function Button({
             flexShrink: 0
           }}
         >
-          <X size={24} strokeWidth={3} />
+          <X size={20} strokeWidth={3} />
           <span>Try again</span>
         </span>
       )}

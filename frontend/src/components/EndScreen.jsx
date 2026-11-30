@@ -60,7 +60,7 @@ export default function EndScreen({
       }}
     >
       {/* Winner or Tie Announcement */}
-      <Card team={soleWinner ? soleWinner.team : null} padding={24} style={{ flexShrink: 0 }}>
+      <Card team={soleWinner ? soleWinner.team : null} padding={16} style={{ flexShrink: 0 }}>
         <div
           style={{
             display: 'flex',
@@ -96,7 +96,7 @@ export default function EndScreen({
               display: 'flex',
               justifyContent: 'center',
               flexWrap: 'wrap',
-              gap: '16px'
+              gap: '12px'
             }}
           >
             {topGroups.map((g) => (
@@ -136,7 +136,7 @@ export default function EndScreen({
               fontSize: 'var(--text-label)',
               fontWeight: 800,
               color: 'var(--ink-soft)',
-              marginBottom: '16px'
+              marginBottom: '12px'
             }}
           >
             FINAL TILE COUNTS
@@ -145,8 +145,8 @@ export default function EndScreen({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px'
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+              gap: '12px'
             }}
           >
             {entries.map((g) => (
@@ -155,11 +155,11 @@ export default function EndScreen({
                 style={{
                   backgroundColor: 'var(--bg)',
                   borderRadius: 'var(--radius-base)',
-                  padding: '16px',
+                  padding: '12px 16px',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  gap: '16px'
+                  gap: '12px'
                 }}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -197,7 +197,7 @@ export default function EndScreen({
                 fontSize: 'var(--text-label)',
                 fontWeight: 800,
                 color: 'var(--ink-soft)',
-                marginBottom: '16px'
+                marginBottom: '12px'
               }}
             >
               GROUP RESULTS
@@ -212,13 +212,13 @@ export default function EndScreen({
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     flexWrap: 'wrap',
-                    gap: '16px',
+                    gap: '12px',
                     backgroundColor: 'var(--bg)',
                     borderRadius: 'var(--radius-base)',
-                    padding: '16px'
+                    padding: '12px 16px'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <span
                       style={{
                         fontSize: 'var(--text-answer-btn)',
